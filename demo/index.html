@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luokixi Server Channel · LSI 清单与 SHA-256 校验演示</title>
+<style>
+  :root { --bg:#0f1419; --card:#171f27; --line:#293644; --ink:#e6edf3; --muted:#8fa1b5; --ok:#34d399; --err:#f87171; --cyan:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; font-size:14px; }
+  .wrap { max-width:860px; margin:24px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:14px; }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-family:Consolas,monospace; font-size:12px; color:#cbd5e1; }
+  button { background:#0284c7; color:#fff; border:none; border-radius:6px; padding:8px 14px; cursor:pointer; font-weight:600; margin-right:8px; }
+  button.warn { background:#991b1b; }
+  .step { padding:9px 12px; border-radius:7px; background:#111820; border-left:3px solid var(--line); margin-top:8px; font-size:13px; }
+  .step.ok { border-left-color:var(--ok); }
+  .step.err { border-left-color:var(--err); background:rgba(248,113,113,.08); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h2 style="margin:0 0 6px;">Luokixi Server Channel · LSI 稳定更新协议演示</h2>
+    <div style="color:var(--muted);font-size:12.5px;margin-bottom:12px;">展示 LSI 客户端（≥ 0.8.0）读取 <code>stable.json</code>、校验 SHA-256 并安全部署的完整流程。</div>
+    <pre id="manifest"></pre>
+    <button id="runOk">模拟正常更新校验（PASS）</button>
+    <button class="warn" id="runBad">模拟下载包损坏 / 哈希篡改（安全中止）</button>
+    <div id="steps"></div>
+  </div>
+</div>
+<script>
+const manifest = {
+  schema: 1,
+  version: "1.0.0",
+  title: "Luokixi 新人客户端基础包",
+  notes: "Minecraft 1.20.1 / Forge 47.4.22；含客户端 Mod、Patchouli 指南资源与 20 个神谕 YSM 模型。",
+  package_url: "GitHub Releases -> client-1.0.0 / luokixi-client-bootstrap-1.0.0.zip",
+  sha256: "f30a943a1adff3ff5cceb1372647f6fe5cc25a04e69e834ae4f3eb0a7231d45d",
+  restart: "full",
+  minimum_installer: "0.8.0"
+};
+document.getElementById("manifest").textContent = JSON.stringify(manifest, null, 2);
+
+function runSim(tamper) {
+  const el = document.getElementById("steps");
+  el.innerHTML = "";
+  const list = [
+    { ok: true, t: "1. 拉取 stable.json → schema=1，检查本地 LSI 版本 (0.8.2 >= 0.8.0) PASS" },
+    { ok: true, t: "2. 下载 GitHub Releases 资产 luokixi-client-bootstrap-1.0.0.zip 完成" },
+    tamper
+      ? { ok: false, t: "3. 计算本地 SHA-256 = a91c...88f0 ≠ 清单期望 f30a...1d45d → 哈希不匹配，立即中止部署并保留原客户端！" }
+      : { ok: true, t: "3. 计算本地 SHA-256 = f30a943a...1d45d === 清单期望 → 完整性校验 PASS" },
+    ...(!tamper ? [
+      { ok: true, t: "4. 自动备份现有 .minecraft/mods 与配置目录至回滚点" },
+      { ok: true, t: "5. 解压并原子部署 1.0.0 客户端包 → 提示玩家完整重启生效 (restart: full)" }
+    ] : [])
+  ];
+  list.forEach((s, i) => setTimeout(() => {
+    el.innerHTML += `<div class="step ${s.ok ? 'ok' : 'err'}">${s.t}</div>`;
+  }, i * 180));
+}
+document.getElementById("runOk").onclick = () => runSim(false);
+document.getElementById("runBad").onclick = () => runSim(true);
+runSim(false);
+</script>
+</body>
+</html>
